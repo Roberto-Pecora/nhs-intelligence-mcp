@@ -4,10 +4,16 @@ MCP server for NHS waiting times and trust quality. Connects to Claude Code, Cla
 
 No LLM inside — deterministic data tools only. Reasoning happens in the client.
 
+| Surface | Where |
+|---|---|
+| Web explorer | [roberto-pecora.github.io/nhs-waits](https://roberto-pecora.github.io/nhs-waits/) — rank trusts by wait, weekly trends, CQC ratings |
+| MCP server | This repo (install below) |
+| Agent skill | [`skill/nhs-waiting-times`](skill/nhs-waiting-times) — single stdlib script, downloads the weekly DB |
+
 ## Install
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Hydaspex/nhs-intelligence-mcp/main/scripts/setup.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/Roberto-Pecora/nhs-intelligence-mcp/main/scripts/setup.sh)
 ```
 
 Downloads the latest `nhs_intel.db`, verifies checksum, registers a weekly refresh job, prints the `.mcp.json` snippet.
@@ -18,21 +24,23 @@ Downloads the latest `nhs_intel.db`, verifies checksum, registers a weekly refre
 |---|---|---|
 | `lookup_wait_time` | provider name, specialty | latest wait in weeks |
 | `rank_trusts_by_wait` | specialty, region?, limit? | trusts ranked longest-first |
-| `wait_time_trend` | provider_code, specialty | delta, direction, monthly series |
+| `wait_time_trend` | provider_code, specialty (`Cardiology` or `Cardiology Service`) | delta, direction, monthly series |
 | `get_trust_rating` | cqc_provider_id | overall + per-domain CQC ratings |
-| `trust_profile` | identifier, specialty, by_name? | current wait + trend + CQC rating |
+| `trust_profile` | code or name (any source's spelling), specialty, by_name? | current wait + trend + CQC rating |
 
-Example: *"Cardiology waiting times at Chelsea and Westminster?"* → 10 weeks, Outstanding (Aug 2026).
+Example: *"Cardiology waiting times at Chelsea and Westminster?"* → 5 weeks to a first appointment (18 Dec 2026); official RTT median 8.3 weeks and worsening; CQC Good.
+
+Trust names differ across sources (``King`s`` vs `King's`, an extra "Teaching"); [`naming.py`](src/nhs_intel/naming.py) reconciles them with progressively looser keys and refuses ambiguous matches rather than guessing.
 
 ## Data sources
 
 | Source | Frequency | Covers |
 |---|---|---|
-| NHS My Planned Care | Weekly | Current waits — 130 trusts, 74 specialties |
+| NHS My Planned Care | Weekly | Current waits — 131 trusts, 74 specialties |
 | NHS England RTT | Monthly | Trend data |
 | CQC HSCA Active Locations | Monthly | Trust quality ratings |
 
-All ingested into a single SQLite DB, published as a [GitHub release](https://github.com/Hydaspex/nhs-intelligence-mcp/releases/latest). No network calls at query time.
+All ingested into a single SQLite DB, published as a [GitHub release](https://github.com/Roberto-Pecora/nhs-intelligence-mcp/releases/latest). No network calls at query time.
 
 ## DB location
 
@@ -52,9 +60,12 @@ src/nhs_intel/
   sources/     # SQLite-backed adapters
   analysis/    # pure trend, ranking, profile logic
   ingest/      # rtt_ingest, cqc_ingest, load_db CLIs
+  naming.py    # cross-source trust + specialty name reconciliation
   server.py    # FastMCP layer
+skill/nhs-waiting-times/   # SKILL.md + standalone CLI (Agensi / Claude skills)
+explorer/index.html        # static web explorer
 data/schema.sql
-scripts/setup.sh, refresh_data.sh
+scripts/setup.sh, refresh_data.sh, build_skill.sh, build_explorer.py
 .github/workflows/publish_db.yml
 ```
 
@@ -69,10 +80,15 @@ uv run nhs-intel-load-db --rtt rtt.csv --planned-care planned_care.csv
 uv run nhs-intel-cqc-ingest --out /tmp/cqc.csv && uv run nhs-intel-load-db --cqc /tmp/cqc.csv
 
 uv run nhs-intel-mcp
+
+scripts/build_skill.sh                    # -> dist/nhs-waiting-times.zip
+uv run python scripts/build_explorer.py   # -> dist/explorer/
 ```
 
 ## CI
 
 Runs every Sunday 02:00 UTC. Seeds from the previous release, scrapes 130 trusts, refreshes CQC data, and incrementally backfills any recent RTT months the DB is missing, so waiting-time history accrues across runs. Publishes `nhs_intel.db` + SHA-256.
 
-Requires `WEBSCRAPER_READ_TOKEN` secret — see [.github/SECRETS.md](.github/SECRETS.md).
+Then rebuilds the web explorer and pushes it to GitHub Pages.
+
+Secrets: `WEBSCRAPER_READ_TOKEN` (required), `PAGES_DEPLOY_TOKEN` (optional, explorer refresh) — see [.github/SECRETS.md](.github/SECRETS.md).

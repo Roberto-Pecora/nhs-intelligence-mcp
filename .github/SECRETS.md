@@ -10,7 +10,7 @@ A fine-grained Personal Access Token (PAT) with **read-only** access to the
 1. Go to **GitHub → Settings → Developer settings → Personal access tokens →
    Fine-grained tokens** and click **Generate new token**.
 2. Set a token name, e.g. `nhs-webscraper-ci-read`.
-3. Under **Resource owner**, select your account (`Hydaspex`).
+3. Under **Resource owner**, select your account (`Roberto-Pecora`).
 4. Under **Repository access**, choose **Only select repositories** and pick
    `nhs-webscraper`.
 5. Under **Permissions → Repository permissions**, set **Contents** to
@@ -33,3 +33,15 @@ every workflow run.  No setup is required.
 The `publish_db.yml` workflow uses it to create releases and upload assets on
 `nhs-intelligence-mcp`.  The `permissions: contents: write` key in the
 workflow file grants the necessary scope.
+
+---
+
+## `PAGES_DEPLOY_TOKEN` (optional)
+
+Fine-grained PAT that lets the weekly job refresh the public explorer at
+`roberto-pecora.github.io/nhs-waits/`. Without it, those steps are skipped.
+
+1. **Generate new token** (fine-grained), resource owner `Roberto-Pecora`.
+2. **Only select repositories** → `Roberto-Pecora.github.io`.
+3. **Repository permissions → Contents: Read and write.** Nothing else.
+4. Add it to this repo as an Actions secret named `PAGES_DEPLOY_TOKEN`.

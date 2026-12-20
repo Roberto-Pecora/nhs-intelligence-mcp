@@ -6,8 +6,8 @@ LOG="$HOME/Library/Logs/nhs-intel-refresh.log"
 
 echo "$(date): starting refresh" >> "$LOG"
 
-RELEASE_URL="https://github.com/Hydaspex/nhs-intelligence-mcp/releases/latest/download/nhs_intel.db"
-SHA_URL="https://github.com/Hydaspex/nhs-intelligence-mcp/releases/latest/download/nhs_intel.db.sha256"
+RELEASE_URL="https://github.com/Roberto-Pecora/nhs-intelligence-mcp/releases/latest/download/nhs_intel.db"
+SHA_URL="https://github.com/Roberto-Pecora/nhs-intelligence-mcp/releases/latest/download/nhs_intel.db.sha256"
 
 curl -fsSL "$RELEASE_URL" -o "$DB_DIR/nhs_intel.db.tmp"
 curl -fsSL "$SHA_URL"     -o "$DB_DIR/nhs_intel.db.sha256"

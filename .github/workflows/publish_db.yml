@@ -12,6 +12,8 @@ jobs:
   build-and-publish:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      PAGES_TOKEN: ${{ secrets.PAGES_DEPLOY_TOKEN }}
 
     steps:
       - name: Checkout nhs-intelligence-mcp
@@ -20,7 +22,7 @@ jobs:
       - name: Checkout nhs-webscraper
         uses: actions/checkout@v4
         with:
-          repository: Hydaspex/nhs-webscraper
+          repository: Roberto-Pecora/nhs-webscraper
           token: ${{ secrets.WEBSCRAPER_READ_TOKEN }}
           path: _webscraper
 
@@ -152,3 +154,31 @@ jobs:
             nhs_intel.db.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # ------------------------------------------------------------------
+      # Refresh the public explorer (roberto-pecora.github.io/nhs-waits/).
+      # Skipped until the PAGES_DEPLOY_TOKEN secret exists.
+      # ------------------------------------------------------------------
+      - name: Build explorer
+        if: env.PAGES_TOKEN != ''
+        run: uv run python scripts/build_explorer.py --db nhs_intel.db --out /tmp/explorer
+
+      - name: Checkout Pages repo
+        if: env.PAGES_TOKEN != ''
+        uses: actions/checkout@v4
+        with:
+          repository: Roberto-Pecora/Roberto-Pecora.github.io
+          token: ${{ secrets.PAGES_DEPLOY_TOKEN }}
+          path: _pages
+
+      - name: Publish explorer
+        if: env.PAGES_TOKEN != ''
+        working-directory: _pages
+        run: |
+          mkdir -p nhs-waits
+          cp /tmp/explorer/index.html /tmp/explorer/data.json nhs-waits/
+          git add nhs-waits
+          if git diff --cached --quiet; then echo "explorer unchanged"; exit 0; fi
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
+            commit -m "Refresh NHS wait explorer data (${{ steps.tag.outputs.name }})"
+          git push

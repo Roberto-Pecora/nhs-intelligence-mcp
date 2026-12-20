@@ -4,7 +4,7 @@ set -e
 # First-time setup for nhs-intel: creates the DB directory, downloads the
 # latest release, and registers the weekly refresh job.
 
-REPO="Hydaspex/nhs-intelligence-mcp"
+REPO="Roberto-Pecora/nhs-intelligence-mcp"
 RELEASE_URL="https://github.com/$REPO/releases/latest/download/nhs_intel.db"
 SHA_URL="https://github.com/$REPO/releases/latest/download/nhs_intel.db.sha256"
 
