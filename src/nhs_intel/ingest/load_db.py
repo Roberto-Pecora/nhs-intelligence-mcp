@@ -27,10 +27,11 @@ _SCHEMA = Path(__file__).parents[3] / "data" / "schema.sql"
 
 def _ensure_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(_SCHEMA.read_text())
-    # Migrate existing identity tables that pre-date the overall_rating column.
+    # Migrate identity tables from DBs seeded before these columns existed.
     cols = {row[1] for row in conn.execute("PRAGMA table_info(identity)")}
-    if "overall_rating" not in cols:
-        conn.execute("ALTER TABLE identity ADD COLUMN overall_rating TEXT")
+    for col in ("planned_care_name", "overall_rating"):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE identity ADD COLUMN {col} TEXT")
     conn.commit()
 
 

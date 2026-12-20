@@ -95,7 +95,8 @@ def _trend_payload(
     description=(
         "Summarise how the waiting time for a given NHS trust and specialty has "
         "moved over time, using NHS England RTT monthly data. Waits are in weeks. "
-        "Provide the provider code (e.g. 'RGT') and specialty (e.g. 'Cardiology'). "
+        "Provide the provider code (e.g. 'RGT') and specialty, either as listed on "
+        "My Planned Care (e.g. 'Cardiology') or the RTT name ('Cardiology Service'). "
         "Returns the start and end values, the change in weeks, the percentage "
         "change, a direction (improving | worsening | flat), and the full monthly "
         "series. If no data is held for that trust/specialty, returns "

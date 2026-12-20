@@ -37,7 +37,7 @@ class Settings:
     cqc_partner_code: str | None
 
     @classmethod
-    def from_env(cls, env: dict[str, str] | None = None) -> "Settings":
+    def from_env(cls, env: dict[str, str] | None = None) -> Settings:
         """Build settings from the environment (or an injected mapping in tests).
 
         ``NHS_INTEL_DB`` overrides the default project-relative DB path.

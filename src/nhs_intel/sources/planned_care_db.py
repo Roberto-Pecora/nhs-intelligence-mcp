@@ -14,6 +14,7 @@ from datetime import date
 from pathlib import Path
 
 from nhs_intel.domain import CurrentWait
+from nhs_intel.naming import match_name
 
 _DEFAULT_DB = Path(__file__).parents[3] / "data" / "nhs_intel.db"
 _HEADLINE_METRIC = "first_outpatient_appointment"
@@ -23,7 +24,7 @@ def _parse_weeks(raw: float | None) -> int | None:
     if raw is None:
         return None
     val = float(raw)
-    return int(val) if val == int(val) else int(val)
+    return int(val)
 
 
 def _parse_date(raw: str | None) -> date | None:
@@ -44,8 +45,14 @@ class PlannedCareDbSource:
         return conn
 
     def latest(self, provider: str, specialty: str) -> CurrentWait | None:
-        """Return the latest first-outpatient wait for one provider/specialty."""
+        """Return the latest first-outpatient wait for one provider/specialty.
+
+        ``provider`` is matched exactly first, then by reconciled name.
+        """
         with self._connect() as conn:
+            names = [r[0] for r in conn.execute("SELECT DISTINCT provider FROM planned_care")]
+            if provider not in names:
+                provider = match_name(provider, names) or provider
             cur = conn.execute(
                 "SELECT region, provider, specialty, average_wait_weeks, page_last_updated "
                 "FROM planned_care "

@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from nhs_intel.domain import WaitTimePoint
+from nhs_intel.naming import rtt_specialty
 
 _DEFAULT_DB = Path(__file__).parents[3] / "data" / "nhs_intel.db"
 
@@ -23,13 +24,17 @@ class RttDbSource:
         self._db_path = db_path
 
     def series(self, provider_code: str, specialty: str) -> list[WaitTimePoint]:
-        """Return all points for one provider/specialty (may be empty)."""
+        """Return all points for one provider/specialty (may be empty).
+
+        ``specialty`` may be the RTT name or its My Planned Care equivalent.
+        """
+        specialty = rtt_specialty(specialty)
         with sqlite3.connect(self._db_path) as conn:
             conn.row_factory = sqlite3.Row
             cur = conn.execute(
                 "SELECT provider_code, specialty, weeks, as_of "
                 "FROM rtt WHERE provider_code = ? AND specialty = ?",
-                (provider_code, specialty),
+                (provider_code.strip().upper(), specialty),
             )
             rows = cur.fetchall()
 
