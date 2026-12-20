@@ -1,5 +1,7 @@
 # nhs-intelligence-mcp
 
+<!-- mcp-name: io.github.Roberto-Pecora/nhs-intelligence-mcp -->
+
 [![Roberto-Pecora/nhs-intelligence-mcp MCP server](https://glama.ai/mcp/servers/Roberto-Pecora/nhs-intelligence-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Roberto-Pecora/nhs-intelligence-mcp)
 
 MCP server for NHS waiting times and trust quality. Connects to Claude Code, Claude Desktop, or any MCP-compatible client.
@@ -10,7 +12,7 @@ No LLM inside — deterministic data tools only. Reasoning happens in the client
 |---|---|
 | Web explorer | [roberto-pecora.github.io/nhs-waits](https://roberto-pecora.github.io/nhs-waits/) — rank trusts by wait, weekly trends, CQC ratings |
 | MCP server | This repo (install below) |
-| Agent skill | [`skill/nhs-waiting-times`](skill/nhs-waiting-times) — single stdlib script, downloads the weekly DB |
+| Agent skill | [`skill/nhs-waiting-times`](https://github.com/Roberto-Pecora/nhs-intelligence-mcp/blob/main/skill/nhs-waiting-times) — single stdlib script, downloads the weekly DB |
 
 ## Install
 
@@ -47,7 +49,7 @@ The [Glama listing](https://glama.ai/mcp/servers/Roberto-Pecora/nhs-intelligence
 
 Example: *"Cardiology waiting times at Chelsea and Westminster?"* → 5 weeks to a first appointment (18 Dec 2026); official RTT median 8.3 weeks and worsening; CQC Good.
 
-Trust names differ across sources (``King`s`` vs `King's`, an extra "Teaching"); [`naming.py`](src/nhs_intel/naming.py) reconciles them with progressively looser keys and refuses ambiguous matches rather than guessing.
+Trust names differ across sources (``King`s`` vs `King's`, an extra "Teaching"); [`naming.py`](https://github.com/Roberto-Pecora/nhs-intelligence-mcp/blob/main/src/nhs_intel/naming.py) reconciles them with progressively looser keys and refuses ambiguous matches rather than guessing.
 
 ## Data sources
 
@@ -108,4 +110,4 @@ Runs every Sunday 02:00 UTC. Seeds from the previous release, scrapes 130 trusts
 
 Then rebuilds the web explorer and pushes it to GitHub Pages.
 
-Secrets: `WEBSCRAPER_READ_TOKEN` (required), `PAGES_DEPLOY_TOKEN` (optional, explorer refresh) — see [.github/SECRETS.md](.github/SECRETS.md).
+Secrets: `WEBSCRAPER_READ_TOKEN` (required), `PAGES_DEPLOY_TOKEN` (optional, explorer refresh) — see [.github/SECRETS.md](https://github.com/Roberto-Pecora/nhs-intelligence-mcp/blob/main/.github/SECRETS.md).

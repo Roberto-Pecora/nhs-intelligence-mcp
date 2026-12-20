@@ -4,11 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nhs-intelligence-mcp"
-version = "0.1.0"
-description = "MCP server exposing NHS waiting-time and trust-intelligence tools"
+version = "0.2.0"
+description = "MCP server for NHS England hospital waiting times, trends and CQC ratings"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
+authors = [{ name = "Roberto Pecora" }]
+keywords = ["mcp", "model-context-protocol", "nhs", "healthcare", "waiting-times", "open-data"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
 dependencies = [
     "mcp>=1.2,<2",
     "openpyxl>=3.1.5",
@@ -24,7 +32,12 @@ crawl = [
     "playwright>=1.40",
 ]
 
+[project.urls]
+Homepage = "https://roberto-pecora.github.io/nhs-waits/"
+Repository = "https://github.com/Roberto-Pecora/nhs-intelligence-mcp"
+
 [project.scripts]
+nhs-intelligence-mcp = "nhs_intel.server:main"
 nhs-intel-mcp = "nhs_intel.server:main"
 nhs-intel-load-db = "nhs_intel.ingest.load_db:main"
 nhs-intel-cqc-ingest = "nhs_intel.ingest.cqc_ingest:main"
