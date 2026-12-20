@@ -12,11 +12,22 @@ No LLM inside — deterministic data tools only. Reasoning happens in the client
 
 ## Install
 
-```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Roberto-Pecora/nhs-intelligence-mcp/main/scripts/setup.sh)
+Requires [uv](https://docs.astral.sh/uv/). Add to your client's MCP config (Claude Code `.mcp.json`, Claude Desktop, Cursor, Windsurf, VS Code, Cline, Zed, …):
+
+```json
+{
+  "mcpServers": {
+    "nhs-intelligence": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/Roberto-Pecora/nhs-intelligence-mcp", "nhs-intel-mcp"]
+    }
+  }
+}
 ```
 
-Downloads the latest `nhs_intel.db`, verifies checksum, registers a weekly refresh job, prints the `.mcp.json` snippet.
+Claude Code one-liner: `claude mcp add nhs-intelligence -- uvx --from git+https://github.com/Roberto-Pecora/nhs-intelligence-mcp nhs-intel-mcp`
+
+On first use the server downloads the latest `nhs_intel.db` (~17 MB, SHA-256 verified) and refreshes it weekly. No API keys.
 
 ## Tools
 
@@ -25,7 +36,7 @@ Downloads the latest `nhs_intel.db`, verifies checksum, registers a weekly refre
 | `lookup_wait_time` | provider name, specialty | latest wait in weeks |
 | `rank_trusts_by_wait` | specialty, region?, limit? | trusts ranked longest-first |
 | `wait_time_trend` | provider_code, specialty (`Cardiology` or `Cardiology Service`) | delta, direction, monthly series |
-| `get_trust_rating` | cqc_provider_id | overall + per-domain CQC ratings |
+| `get_trust_rating` | trust code, name or CQC id | overall CQC rating (per-domain via CQC id) |
 | `trust_profile` | code or name (any source's spelling), specialty, by_name? | current wait + trend + CQC rating |
 
 Example: *"Cardiology waiting times at Chelsea and Westminster?"* → 5 weeks to a first appointment (18 Dec 2026); official RTT median 8.3 weeks and worsening; CQC Good.
@@ -40,7 +51,7 @@ Trust names differ across sources (``King`s`` vs `King's`, an extra "Teaching");
 | NHS England RTT | Monthly | Trend data |
 | CQC HSCA Active Locations | Monthly | Trust quality ratings |
 
-All ingested into a single SQLite DB, published as a [GitHub release](https://github.com/Roberto-Pecora/nhs-intelligence-mcp/releases/latest). No network calls at query time.
+All ingested into a single SQLite DB, published weekly as a [GitHub release](https://github.com/Roberto-Pecora/nhs-intelligence-mcp/releases/latest). No network calls at query time.
 
 ## DB location
 
@@ -50,7 +61,7 @@ All ingested into a single SQLite DB, published as a [GitHub release](https://gi
 | Linux | `~/.local/share/nhs-intel/nhs_intel.db` |
 | Windows | `%APPDATA%\nhs-intel\nhs_intel.db` |
 
-Override: `NHS_INTEL_DB=/path/to/nhs_intel.db`
+Override: `NHS_INTEL_DB=/path/to/nhs_intel.db` (used as-is, never downloaded).
 
 ## Architecture
 
@@ -65,7 +76,7 @@ src/nhs_intel/
 skill/nhs-waiting-times/   # SKILL.md + standalone CLI (Agensi / Claude skills)
 explorer/index.html        # static web explorer
 data/schema.sql
-scripts/setup.sh, refresh_data.sh, build_skill.sh, build_explorer.py
+scripts/refresh_data.sh, build_skill.sh, build_explorer.py
 .github/workflows/publish_db.yml
 ```
 

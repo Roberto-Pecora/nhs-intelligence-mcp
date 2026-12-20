@@ -83,3 +83,14 @@ def test_schema_migration_adds_planned_care_name(db: Path):
         _ensure_schema(conn)
         cols = {r[1] for r in conn.execute("PRAGMA table_info(identity)")}
     assert "planned_care_name" in cols
+
+
+@pytest.mark.parametrize("trust", ["RJ1", RTT_NAME, PC])
+def test_get_trust_rating_by_code_or_name(db: Path, trust: str):
+    r = server.get_trust_rating(trust)
+    assert r["found"] is True
+    assert r["overall"] == "Good"
+
+
+def test_get_trust_rating_unknown(db: Path):
+    assert server.get_trust_rating("Nonexistent Trust")["found"] is False

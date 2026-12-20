@@ -8,6 +8,9 @@ MCP client connects and chains these tools.
 
 from __future__ import annotations
 
+import os
+import re
+from pathlib import Path
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
@@ -18,7 +21,8 @@ from nhs_intel.analysis import (
     rank_by_wait,
     unmapped_profile,
 )
-from nhs_intel.config import Settings
+from nhs_intel.config import DB_ENV, Settings
+from nhs_intel.fetch import ensure_db
 from nhs_intel.sources import (
     CqcRatingSource,
     PlannedCareDbSource,
@@ -34,14 +38,20 @@ from nhs_intel.sources.protocol import (
 mcp = FastMCP("nhs-intelligence")
 
 
+def _db() -> Path:
+    """Configured DB; the default location is downloaded and refreshed automatically."""
+    path = Settings.from_env().db_path
+    return path if os.environ.get(DB_ENV) else ensure_db(path)
+
+
 def _default_source() -> WaitTimeSource:
     """Build the configured historical wait-time (RTT) source from SQLite."""
-    return RttDbSource(Settings.from_env().db_path)
+    return RttDbSource(_db())
 
 
 def _default_current_source() -> CurrentWaitSource:
     """Build the configured current-state (My Planned Care) source from SQLite."""
-    return PlannedCareDbSource(Settings.from_env().db_path)
+    return PlannedCareDbSource(_db())
 
 
 def _default_rating_source() -> RatingSource:
@@ -54,7 +64,7 @@ def _default_rating_source() -> RatingSource:
 
 def _default_identity_map() -> TrustIdentityDbMap:
     """Build the configured trust-identity mapping from SQLite."""
-    return TrustIdentityDbMap(Settings.from_env().db_path)
+    return TrustIdentityDbMap(_db())
 
 
 def _not_found(provider_code: str, specialty: str, reason: str) -> dict[str, Any]:
@@ -188,18 +198,35 @@ def _rating_payload(cqc_provider_id: str, source: RatingSource) -> dict[str, Any
     return {"found": True, **rating.to_payload()}
 
 
+_CQC_ID = re.compile(r"^1-\d+$")
+
+
 @mcp.tool(
     description=(
-        "Look up a trust's current CQC quality rating by its CQC provider id "
-        "(e.g. '1-101681210'). Returns the overall rating (e.g. 'Good', 'Requires "
-        "improvement') and any per-domain ratings (safe, effective, caring, "
-        "responsive, well-led). Returns found=false if the provider is unknown or "
-        "not yet rated; do not infer a rating in that case."
+        "Look up an NHS trust's CQC quality rating. Identify the trust by RTT provider "
+        "code (e.g. 'RJ1'), trust name (e.g. 'Guy's and St Thomas''), or CQC provider "
+        "id (e.g. '1-101681210'). Codes and names return the overall rating held in the "
+        "weekly snapshot; a CQC id queries the live CQC API and also returns "
+        "per-domain ratings. Returns found=false if the trust is unknown or not yet "
+        "rated; do not infer a rating in that case."
     )
 )
-def get_trust_rating(cqc_provider_id: str) -> dict[str, Any]:
-    """MCP tool: current CQC rating for a provider id."""
-    return _rating_payload(cqc_provider_id, _default_rating_source())
+def get_trust_rating(trust: str) -> dict[str, Any]:
+    """MCP tool: CQC rating by trust code, name or CQC provider id."""
+    if _CQC_ID.match(trust.strip()):
+        return _rating_payload(trust.strip(), _default_rating_source())
+    ids = _default_identity_map()
+    identity = ids.by_code(trust) or ids.by_name(trust)
+    if identity is None:
+        return {"found": False, "trust": trust, "reason": "trust not found"}
+    if not identity.overall_rating:
+        return {"found": False, "trust": identity.provider_name, "reason": "no current rating"}
+    return {
+        "found": True,
+        "provider_code": identity.provider_code,
+        "provider_name": identity.provider_name,
+        "overall": identity.overall_rating,
+    }
 
 
 @mcp.tool(
