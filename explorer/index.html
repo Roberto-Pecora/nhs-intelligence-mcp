@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NHS wait explorer</title>
+<meta name="claude:search" content="An interactive explorer of hospital waiting times in England. Pick a specialty and region to rank trusts by their latest wait for a first appointment or for treatment, compare regional medians, and open any trust to see its weekly trend, the official monthly median and its quality rating. Set like a printed paper with serif type and horizontal bar charts, similar to a hospital league table.">
+<meta name="description" content="Compare NHS hospital waiting times by trust and specialty across England: weekly My Planned Care waits, monthly RTT medians and CQC ratings for 131 trusts and 74 specialties, updated weekly.">
+<meta property="og:title" content="NHS wait explorer">
+<meta property="og:description" content="Which NHS trusts have the shortest waits for your specialty? Weekly waits, trends and CQC ratings for 131 trusts across England.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://roberto-pecora.github.io/nhs-waits/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#EFEBE1,#16140f);--panel:light-dark(#F7F4EC,#1f1c16);--ink:light-dark(#1C1A15,#ECE6D6);--soft:light-dark(#4A4638,#B5AD98);
+--rule:light-dark(#C9C2AB,#39342a);--bar2:light-dark(#D8D1BC,#3d382c);--acc:light-dark(#6B2E2E,#E3A08F);--good:light-dark(#2F5D50,#8FC9B5);
+--serif:'Source Serif 4',Georgia,'Times New Roman',serif;--mono:'IBM Plex Mono','SF Mono',Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--serif);overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+a{color:inherit;text-underline-offset:3px}
+nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:14px var(--mono);color:var(--soft);padding-top:18px}
+nav a{text-decoration:none;border-bottom:1px solid var(--rule)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:700;margin:14px 0 12px;max-width:22ch;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px}
+h3{font-size:19px;margin:0 0 8px}
+#sub{font-size:19px;color:var(--soft);max-width:62ch;margin:0}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-top:26px;padding-top:18px;border-top:2px solid var(--ink)}
+label{display:grid;gap:4px;font:13px var(--mono);color:var(--soft)}
+select,input{font:16px var(--serif);color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:8px 10px}
+select{min-width:12em}#find{width:min(22em,100%)}
+.seg{display:flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;border-radius:0}.seg button+button{border-left:1px solid var(--rule)}
+button{font:15px var(--serif);color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0;margin-top:26px;border-block:1px solid var(--rule)}
+.fig{padding:16px 18px 16px 0}.fig+.fig{border-left:1px solid var(--rule);padding-left:18px}
+.fig b{display:block;font-size:clamp(34px,4.5vw,46px);line-height:1;font-weight:700}
+.fig b small{font-size:18px;font-weight:400;margin-left:4px}
+.fig span{display:block;font-size:15px;color:var(--soft);margin-top:6px}
+.fig .k{font:13px var(--mono);color:var(--soft);margin:0 0 8px}
+.fig.mid b{color:var(--acc)}
+.lnk{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:4px}
+.hd p{margin:0;font-size:15px;color:var(--soft)}
+ol{list-style:none;margin:0;padding:0}
+.row{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:1.8em minmax(0,1.5fr) minmax(0,2fr) 3.2em 3.6em;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--rule);cursor:pointer}
+.row:hover{background:var(--panel)}.row[aria-current=true]{background:var(--panel);box-shadow:inset 3px 0 var(--acc)}
+.row:focus-visible{outline:3px solid var(--acc)}
+.n{font:13px var(--mono);color:var(--soft);text-align:right}
+.nm{font-size:16px;line-height:1.25}.nm small{display:block;font-size:13px;color:var(--soft);margin-top:2px}
+.trk{position:relative;height:14px;background:transparent}
+.trk i,.trk em{position:absolute;left:0;top:0;bottom:0;border-radius:0 2px 2px 0}
+.trk em{background:var(--bar2)}.trk i{background:var(--ink)}
+.row[aria-current=true] .trk i{background:var(--acc)}
+.v{font:600 18px var(--serif);text-align:right}.v small{font-weight:400;font-size:12px;color:var(--soft)}
+.ch{font:13px var(--mono);text-align:right;color:var(--soft)}.up{color:var(--acc)}.dn{color:var(--good)}
+.none .trk{border-bottom:1px dashed var(--rule);height:8px}
+@media(max-width:600px){.row{grid-template-columns:1.6em minmax(0,1fr) 3em 3.4em;row-gap:6px}.row .nm{grid-column:2/5}.row .trk{grid-column:2/3}.reg .row .nm,.reg .row .trk{grid-column:auto}}
+.key{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin:10px 0 0}
+.key span::before{content:"";display:inline-block;width:22px;height:10px;margin-right:6px;vertical-align:0;background:var(--ink)}
+.key span+span::before{background:var(--bar2)}
+.reg .row{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 4.4em}
+.note{font-size:15px;color:var(--soft)}
+.det{background:var(--panel);border-block:1px solid var(--rule)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--soft);margin:0 0 18px}
+.meta b{color:var(--ink);font-weight:600}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;margin-bottom:28px}
+svg{display:block;width:100%;overflow:visible}
+svg .gl{stroke:var(--rule);stroke-width:1}svg .ax{fill:var(--soft);font:12px var(--mono)}
+svg .lb{font:600 13px var(--serif)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th{font:13px var(--mono);color:var(--soft);text-align:right;font-weight:400;padding:6px 8px;border-bottom:2px solid var(--ink)}
+th:first-child,td:first-child{text-align:left}
+td{padding:8px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums}
+tr.cur td{background:var(--bg);font-weight:600}
+td .lnk{text-align:left}
+.foot{background:var(--ink);color:var(--bg)}
+.foot a,.foot .lnk{color:var(--bg)}
+.foot .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 48px}
+.foot p{margin:0 0 12px;font-size:16px;max-width:60ch}
+.foot h3{font-size:22px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.cta a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--bg);border-radius:4px;text-decoration:none}
+.cta a:first-child{background:var(--bg);color:var(--ink)}
+.small{font:13px/1.6 var(--mono);opacity:.85;margin-top:28px;border-top:1px solid color-mix(in srgb,var(--bg) 30%,transparent);padding-top:16px}
+#load{font:14px var(--mono);color:var(--soft)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font:13px var(--mono);color:var(--soft)}.stack td:empty{display:none}.fig+.fig{border-left:0;padding-left:0;border-top:1px solid var(--rule)}}
+@media(prefers-reduced-motion:no-preference){.trk i,.trk em{transition:width .25s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:0">
+  <div class="wrap">
+    <nav><a href="https://roberto-pecora.github.io/">Roberto Pecora</a><span id="asof">NHS waiting times in England</span></nav>
+    <h1 id="h">How long are NHS waits at each hospital?</h1>
+    <p id="sub"><span id="load">Loading data…</span></p>
+    <form class="ctl" id="ctl" autocomplete="off">
+      <label for="spec">Specialty<select id="spec"></select></label>
+      <label for="reg">Region<select id="reg"><option value="-1">All of England</option></select></label>
+      <label>Waiting for<span class="seg" role="group" aria-label="Waiting for"><button type="button" id="m-f" aria-pressed="true">First appointment</button><button type="button" id="m-t" aria-pressed="false">Treatment</button></span></label>
+      <label for="find">Find a trust<input id="find" list="tl" placeholder="e.g. King's College"></label>
+      <datalist id="tl"></datalist>
+    </form>
+    <div class="figs" id="figs"></div>
+  </div>
+</header>
+
+<main>
+<section class="band">
+  <div class="wrap grid2">
+    <div>
+      <div class="hd"><h2 id="rh">Trusts ranked</h2><span class="seg" role="group" aria-label="Order"><button type="button" id="o-a" aria-pressed="true">Shortest first</button><button type="button" id="o-d" aria-pressed="false">Longest first</button></span></div>
+      <p class="key"><span>Average wait</span><span>8 in 10 patients seen within</span></p>
+      <ol id="rank"></ol>
+      <p class="note" style="margin-top:12px"><button type="button" id="copy">Copy table as CSV</button> <span id="copied" aria-live="polite"></span></p>
+    </div>
+    <aside>
+      <div class="hd"><h2>By region</h2></div>
+      <p class="note" style="margin:10px 0 4px">Median of each region's trusts, same specialty and measure. Select a region to filter.</p>
+      <ol class="reg" id="regs"></ol>
+      <h3 style="margin-top:28px">Reading the numbers</h3>
+      <p class="note"><b>Average wait</b> and <b>8 in 10 within</b> are what each trust reports on My Planned Care, updated weekly. <b>Change</b> compares the latest week with the first week held. The <b>official median</b> in a trust's detail is NHS England's monthly RTT figure for everyone still waiting, about two months behind. The two can move in opposite directions: a trust can see new referrals faster while long waiters build up.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="band det" id="detail">
+  <div class="wrap">
+    <h2 id="dn"></h2>
+    <p class="meta" id="dm"></p>
+    <div class="charts">
+      <div><h3 id="c1h">Weekly average wait</h3><svg id="c1" height="220" role="img" aria-label="Weekly waits chart"></svg></div>
+      <div><h3>Official monthly median, everyone still waiting</h3><svg id="c2" height="220" role="img" aria-label="Monthly RTT median chart"></svg><p class="note" id="c2n"></p></div>
+    </div>
+    <h3 id="th">Every specialty at this trust</h3>
+    <div class="scroll"><table class="stack" id="tt"></table></div>
+  </div>
+</section>
+</main>
+
+<footer class="band foot">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h3>Want this data in your product or AI assistant?</h3>
+        <p>This explorer runs on a weekly pipeline built on NHS England and CQC open data. The same data is available as an MCP server and an agent skill for Claude and other assistants. Get in touch for custom analysis, data feeds or integration.</p>
+        <div class="cta"><a href="https://www.linkedin.com/in/roberto-pecora-778a632" target="_blank" rel="noopener">Message on LinkedIn</a><a href="https://github.com/Roberto-Pecora" target="_blank" rel="noopener">GitHub</a><a href="https://roberto-pecora.github.io/">Portfolio</a></div>
+      </div>
+      <div>
+        <h3>Choosing where to be treated</h3>
+        <p>In England you can usually choose which hospital you're referred to for a first outpatient appointment. Ask your GP, and use these figures as a starting point for that conversation.</p>
+        <p>These are published statistics, not medical advice. Your own wait depends on clinical urgency and referral route. If you're worried about symptoms, contact your GP or call 111.</p>
+      </div>
+    </div>
+    <p class="small" id="src">Sources: <a href="https://www.myplannedcare.nhs.uk/" target="_blank" rel="noopener">My Planned Care</a> (NHS England, weekly) · <a href="https://www.england.nhs.uk/statistics/statistical-work-areas/rtt-waiting-times/" target="_blank" rel="noopener">Referral to Treatment waiting times</a> (NHS England, monthly) · <a href="https://www.cqc.org.uk/about-us/transparency/using-cqc-data" target="_blank" rel="noopener">CQC ratings</a>. Contains public sector information licensed under the Open Government Licence v3.0. Independent project, not affiliated with or endorsed by NHS England or the CQC.</p>
+  </div>
+</footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dDay = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+const dShort = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', {day:'numeric', month:'short', timeZone:'UTC'});
+const dMon = m => new Date(m + '-01T00:00:00Z').toLocaleDateString('en-GB', {month:'short', year:'2-digit', timeZone:'UTC'});
+const fmt = n => n == null ? '–' : String(Math.round(n * 10) / 10);
+const wks = n => n == null ? '–' : `${fmt(n)} ${n === 1 ? 'week' : 'weeks'}`;
+const firstV = a => { for (const v of a) if (v != null) return v; return null; };
+const median = xs => { const a = xs.filter(x => x != null).sort((x, y) => x - y); if (!a.length) return null; const k = a.length >> 1; return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2; };
+const chg = c => c == null || c === 0 ? (c === 0 ? '0' : '') : (c > 0 ? '+' : '−') + fmt(Math.abs(c));
+const chgCls = c => c > 0 ? 'up' : c < 0 ? 'dn' : '';
+
+let D, rows = [];
+const S = {s: 0, r: -1, m: 'f', t: null, o: 'asc'};
+const bySpec = [], byTrust = [], key = new Map(), rttKey = new Map();
+
+async function load() {
+  const res = await fetch('data.json');
+  if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+  const reader = res.body.getReader(), parts = []; let got = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    $('load').textContent = `Loading data… ${Math.round(got / 1024)} KB`;
+  }
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+}
+
+function index() {
+  D.specs.forEach((_, i) => bySpec[i] = []);
+  D.trusts.forEach((_, i) => byTrust[i] = []);
+  for (const x of D.pc) { bySpec[x[1]].push(x); byTrust[x[0]].push(x); key.set(x[0] + '|' + x[1], x); }
+  for (const x of D.rtt) rttKey.set(x[0] + '|' + x[1], x[2]);
+  $('spec').innerHTML = D.specs.map((s, i) => `<option value="${i}">${esc(s.n)}</option>`).join('');
+  $('reg').innerHTML += D.regions.map((r, i) => `<option value="${i}">${esc(r)}</option>`).join('');
+  $('tl').innerHTML = D.trusts.filter((_, i) => byTrust[i].length).map(t => `<option value="${esc(t.n)}">`).join('');
+}
+
+function readURL() {
+  let p; try { p = new URLSearchParams(location.search); } catch { return; }
+  const s = D.specs.findIndex(x => x.n.toLowerCase() === (p.get('s') || '').toLowerCase());
+  if (s >= 0) S.s = s;
+  const r = D.regions.findIndex(x => x.toLowerCase() === (p.get('r') || '').toLowerCase());
+  if (r >= 0) S.r = r;
+  if (p.get('m') === 'treatment') S.m = 't';
+  const t = p.get('t');
+  if (t) { const i = D.trusts.findIndex(x => x.c === t || x.n.toLowerCase() === t.toLowerCase()); if (i >= 0) S.t = i; }
+}
+
+function writeURL() {
+  try {
+    const p = new URLSearchParams({s: D.specs[S.s].n});
+    if (S.r >= 0) p.set('r', D.regions[S.r]);
+    if (S.m === 't') p.set('m', 'treatment');
+    if (S.t != null) p.set('t', D.trusts[S.t].c || D.trusts[S.t].n);
+    history.replaceState(null, '', '?' + p);
+  } catch {}
+}
+
+const series = x => S.m === 'f' ? x[2] : x[4];
+const p80 = x => S.m === 'f' ? x[3] : x[5];
+const measure = () => S.m === 'f' ? 'a first appointment' : 'treatment';
+const regionName = i => i == null ? '' : D.regions[i];
+
+function compute() {
+  rows = bySpec[S.s].filter(x => S.r < 0 || D.trusts[x[0]].r === S.r).map(x => {
+    const a = series(x), w = a[a.length - 1], f = firstV(a);
+    return {t: x[0], w, p: w == null ? null : p80(x), ch: w != null && f != null ? w - f : null, a};
+  });
+  rows.sort((A, B) => (A.w == null) - (B.w == null) || (S.o === 'asc' ? A.w - B.w : B.w - A.w) || D.trusts[A.t].n.localeCompare(D.trusts[B.t].n));
+}
+
+function render() {
+  compute();
+  const spec = D.specs[S.s].n, where = S.r < 0 ? 'across England' : 'in ' + D.regions[S.r];
+  const known = rows.filter(r => r.w != null);
+  const wk = D.meta.weeks, latest = wk[wk.length - 1];
+  $('asof').textContent = `Data to ${dDay(latest)}`;
+  if (!known.length) {
+    $('h').textContent = `${spec}: no published waits ${where}`;
+    $('sub').textContent = 'Try another region or specialty.';
+    $('figs').innerHTML = '';
+  } else {
+    const lo = known.reduce((a, b) => b.w < a.w ? b : a), hi = known.reduce((a, b) => b.w > a.w ? b : a);
+    const med = median(known.map(r => r.w)), med0 = median(known.map(r => r.a[0]));
+    const shift = med0 == null ? '' : med > med0 ? ` Up from ${wks(med0)} on ${dShort(wk[0])}.` : med < med0 ? ` Down from ${wks(med0)} on ${dShort(wk[0])}.` : ` Unchanged since ${dShort(wk[0])}.`;
+    $('h').textContent = `${spec}: ${fmt(lo.w)} to ${fmt(hi.w)} weeks for ${measure()} ${where}`;
+    $('sub').textContent = `Median ${wks(med)} across ${known.length} trusts, week of ${dDay(latest)}.${shift}`;
+    const fig = (k, v, who, cls = '') => `<div class="fig ${cls}"><p class="k">${k}</p><b>${fmt(v)}<small>weeks</small></b><span>${who}</span></div>`;
+    $('figs').innerHTML =
+      fig('Shortest wait', lo.w, `<button class="lnk" data-t="${lo.t}">${esc(D.trusts[lo.t].n)}</button>`) +
+      fig('Median trust', med, `8 in 10 seen within ${wks(median(known.map(r => r.p)))} at the median`, 'mid') +
+      fig('Longest wait', hi.w, `<button class="lnk" data-t="${hi.t}">${esc(D.trusts[hi.t].n)}</button>`);
+  }
+  if (S.t == null || !byTrust[S.t].length) S.t = known.length ? known[0].t : (rows[0]?.t ?? null);
+
+  // ranking
+  const max = Math.max(1, ...known.map(r => Math.max(r.w, r.p ?? 0)));
+  $('rh').textContent = `${known.length} trusts ranked`;
+  $('rank').innerHTML = rows.map((r, i) => {
+    const t = D.trusts[r.t];
+    const sub = [S.r < 0 ? regionName(t.r) : '', t.q ? 'CQC ' + t.q : ''].filter(Boolean).join(' · ');
+    return `<li><button class="row${r.w == null ? ' none' : ''}" data-t="${r.t}" aria-current="${r.t === S.t}">
+      <span class="n">${r.w == null ? '' : i + 1}</span>
+      <span class="nm">${esc(t.n)}<small>${esc(sub)}</small></span>
+      <span class="trk" aria-hidden="true">${r.w == null ? '' : `<em style="width:${(r.p ?? r.w) / max * 100}%"></em><i style="width:${Math.max(r.w / max * 100, .6)}%"></i>`}</span>
+      <span class="v">${r.w == null ? '<small>no figure</small>' : fmt(r.w) + '<small> wk</small>'}</span>
+      <span class="ch ${chgCls(r.ch)}" title="Change since ${dShort(wk[0])}">${chg(r.ch)}</span></button></li>`;
+  }).join('');
+
+  // regions
+  const meds = D.regions.map((g, i) => ({i, g, m: median(bySpec[S.s].filter(x => D.trusts[x[0]].r === i).map(x => { const a = series(x); return a[a.length - 1]; }))}));
+  const all = {i: -1, g: 'All of England', m: median(bySpec[S.s].map(x => { const a = series(x); return a[a.length - 1]; }))};
+  const rmax = Math.max(1, ...meds.map(x => x.m ?? 0), all.m ?? 0);
+  $('regs').innerHTML = [all, ...meds].map(x => `<li><button class="row" data-r="${x.i}" aria-current="${x.i === S.r}">
+      <span class="nm">${esc(x.g)}</span><span class="trk" aria-hidden="true">${x.m == null ? '' : `<i style="width:${x.m / rmax * 100}%"></i>`}</span>
+      <span class="v">${fmt(x.m)}<small> wk</small></span></button></li>`).join('');
+
+  for (const [id, on] of [['m-f', S.m === 'f'], ['m-t', S.m === 't'], ['o-a', S.o === 'asc'], ['o-d', S.o === 'desc']]) $(id).setAttribute('aria-pressed', on);
+  $('spec').value = S.s; $('reg').value = S.r;
+  detail();
+  writeURL();
+}
+
+function detail() {
+  if (S.t == null) return;
+  const t = D.trusts[S.t], x = key.get(S.t + '|' + S.s), spec = D.specs[S.s];
+  $('dn').textContent = t.n;
+  $('dm').innerHTML = [
+    t.r != null ? `<span>${esc(D.regions[t.r])}</span>` : '',
+    `<span>CQC overall rating <b>${esc(t.q || 'not held')}</b></span>`,
+    t.c ? `<span>Trust code ${esc(t.c)}</span>` : '',
+    t.u ? `<a href="${esc(t.u)}" target="_blank" rel="noopener">Trust's My Planned Care page</a>` : ''
+  ].join('');
+  $('c1h').textContent = `Weekly average wait, ${spec.n}`;
+  const rt = spec.rtt == null ? null : rttKey.get(S.t + '|' + spec.rtt);
+  $('c2n').textContent = spec.rtt == null ? `${spec.n} has no trust-level series in the monthly statistics.` : !rt ? 'Not held for this trust.' : `NHS England group: ${D.rttSpecs[spec.rtt]}.`;
+  draw();
+
+  const list = byTrust[S.t].slice().sort((a, b) => D.specs[a[1]].n.localeCompare(D.specs[b[1]].n));
+  $('th').textContent = `Every specialty at this trust (${list.length})`;
+  $('tt').innerHTML = `<thead><tr><th>Specialty</th><th>First appointment</th><th>Treatment</th><th>8 in 10 within</th><th>Change</th></tr></thead><tbody>` +
+    list.map(y => {
+      const f = y[2][y[2].length - 1], tr = y[4][y[4].length - 1], a = series(y), w = a[a.length - 1], f0 = firstV(a);
+      const c = w != null && f0 != null ? w - f0 : null;
+      return `<tr class="${y[1] === S.s ? 'cur' : ''}"><td><button class="lnk" data-s="${y[1]}">${esc(D.specs[y[1]].n)}</button></td><td>${wks(f)}</td><td>${wks(tr)}</td><td>${wks(w == null ? null : p80(y))}</td><td class="${chgCls(c)}">${chg(c)}</td></tr>`;
+    }).join('') + '</tbody>';
+  if (!x) $('c1h').textContent = `${t.n.split(' NHS')[0]} doesn't publish ${spec.n} waits`;
+}
+
+function nice(max) { for (const s of [1, 2, 5, 10, 20, 50]) if (max / s <= 5) return s; return 100; }
+
+function chart(svg, lines, labels) {
+  const W = svg.clientWidth || 600, H = 220, L = 30, R = 112, T = 10, B = 26;
+  const vals = lines.flatMap(l => l.v).filter(v => v != null);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (!vals.length) { svg.innerHTML = `<text x="0" y="40" class="ax">No data</text>`; return; }
+  const max = Math.max(...vals) * 1.15 || 1, st = nice(max), n = labels.length;
+  const x = i => L + (W - L - R) * (n < 2 ? .5 : i / (n - 1)), y = v => T + (H - T - B) * (1 - v / max);
+  let g = '';
+  for (let v = 0; v <= max; v += st) g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  [...new Set([0, Math.round((n - 1) / 2), n - 1])].forEach(i => g += `<text class="ax" x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(labels[i])}</text>`);
+  const ends = [];
+  for (const l of lines) {
+    let d = '', pen = false, li = -1;
+    l.v.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; li = i; });
+    if (li < 0) continue;
+    g += `<path d="${d}" fill="none" stroke="${l.c}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    g += l.v.map((v, i) => v == null ? '' : `<circle cx="${x(i)}" cy="${y(v)}" r="2.5" fill="${l.c}"/>`).join('');
+    ends.push({y: y(l.v[li]), x: x(li), t: `${l.n} ${fmt(l.v[li])}`, c: l.c});
+  }
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 16) ends[i].y = ends[i - 1].y + 16;
+  for (const e of ends) g += `<text class="lb" x="${e.x + 8}" y="${e.y + 4}" fill="${e.c}">${esc(e.t)}</text>`;
+  svg.innerHTML = g;
+}
+
+function draw() {
+  if (S.t == null) return;
+  const x = key.get(S.t + '|' + S.s), spec = D.specs[S.s];
+  const wl = D.meta.weeks.map(dShort);
+  chart($('c1'), x ? [{n: 'First appt', v: x[2], c: 'var(--ink)'}, {n: 'Treatment', v: x[4], c: 'var(--acc)'}] : [], wl);
+  const rt = spec.rtt == null ? null : rttKey.get(S.t + '|' + spec.rtt);
+  chart($('c2'), rt ? [{n: 'Median', v: rt, c: 'var(--ink)'}] : [], D.meta.months.map(dMon));
+}
+
+function pickTrust(i, scroll) {
+  S.t = i;
+  if (!key.has(i + '|' + S.s) && byTrust[i].length) {
+    const best = byTrust[i].slice().sort((a, b) => bySpec[b[1]].length - bySpec[a[1]].length)[0];
+    if (!key.has(i + '|' + S.s)) S.s = best[1];
+  }
+  render();
+  if (scroll) $('detail').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
+
+function bind() {
+  $('spec').addEventListener('change', e => { S.s = +e.target.value; render(); });
+  $('reg').addEventListener('change', e => { S.r = +e.target.value; render(); });
+  $('m-f').addEventListener('click', () => { S.m = 'f'; render(); });
+  $('m-t').addEventListener('click', () => { S.m = 't'; render(); });
+  $('o-a').addEventListener('click', () => { S.o = 'asc'; render(); });
+  $('o-d').addEventListener('click', () => { S.o = 'desc'; render(); });
+  $('ctl').addEventListener('submit', e => e.preventDefault());
+  $('find').addEventListener('change', e => {
+    const q = e.target.value.trim().toLowerCase(); if (!q) return;
+    let i = D.trusts.findIndex(t => t.n.toLowerCase() === q);
+    if (i < 0) { const hits = D.trusts.map((t, j) => j).filter(j => byTrust[j].length && D.trusts[j].n.toLowerCase().includes(q)); if (hits.length === 1) i = hits[0]; }
+    if (i >= 0) pickTrust(i, true);
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-t],[data-r],[data-s]'); if (!b) return;
+    if (b.dataset.t != null) pickTrust(+b.dataset.t, b.closest('#rank,#figs') != null && matchMedia('(max-width: 900px)').matches);
+    else if (b.dataset.r != null) { S.r = +b.dataset.r; render(); }
+    else { S.s = +b.dataset.s; render(); }
+  });
+  $('copy').addEventListener('click', async () => {
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [['rank', 'trust', 'region', 'specialty', 'waiting_for', 'average_weeks', 'eight_in_ten_within_weeks', 'change_weeks', 'cqc_rating', 'week_of'].join(',')]
+      .concat(rows.map((r, i) => { const t = D.trusts[r.t]; return [r.w == null ? '' : i + 1, q(t.n), q(regionName(t.r)), q(D.specs[S.s].n), S.m === 'f' ? 'first_appointment' : 'treatment', r.w ?? '', r.p ?? '', r.ch ?? '', q(t.q), D.meta.weeks.at(-1)].join(','); })).join('\n');
+    try { await navigator.clipboard.writeText(csv); $('copied').textContent = `Copied ${rows.length} rows.`; } catch { $('copied').textContent = 'Copy was blocked by the browser.'; }
+  });
+  addEventListener('claude:export', e => e.detail.setRows('#rank', rows.map((r, i) => {
+    const t = D.trusts[r.t];
+    return {Rank: r.w == null ? '' : String(i + 1), Trust: t.n, Region: regionName(t.r), 'Average weeks': fmt(r.w), '8 in 10 within': fmt(r.p), Change: chg(r.ch), CQC: t.q || ''};
+  })));
+  const ro = new ResizeObserver(draw); ro.observe($('c1'));
+}
+
+async function start(saved) {
+  try { D = await load(); }
+  catch (err) { $('load').textContent = 'Could not load the data. Open this page from a web server, not as a local file.'; return; }
+  index();
+  readURL();
+  if (saved && typeof saved === 'object') for (const k of ['s', 'r', 'm', 't', 'o']) if (saved[k] !== undefined) S[k] = saved[k];
+  bind();
+  render();
+  window.claude?.hot?.snapshot?.(() => ({...S}));
+}
+
+const hot = window.claude?.hot;
+hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
+}
+</script>
+</body>
+</html>
