@@ -19,3 +19,4 @@ data/*.db.bak
 # Track schema and gitkeep but not the DB
 !data/schema.sql
 !data/.gitkeep
+!tests/fixtures/*.xlsx
