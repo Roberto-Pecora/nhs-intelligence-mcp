@@ -1,5 +1,7 @@
 # nhs-intelligence-mcp
 
+[![Roberto-Pecora/nhs-intelligence-mcp MCP server](https://glama.ai/mcp/servers/Roberto-Pecora/nhs-intelligence-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Roberto-Pecora/nhs-intelligence-mcp)
+
 MCP server for NHS waiting times and trust quality. Connects to Claude Code, Claude Desktop, or any MCP-compatible client.
 
 No LLM inside — deterministic data tools only. Reasoning happens in the client.
@@ -28,6 +30,10 @@ Requires [uv](https://docs.astral.sh/uv/). Add to your client's MCP config (Clau
 Claude Code one-liner: `claude mcp add nhs-intelligence -- uvx --from git+https://github.com/Roberto-Pecora/nhs-intelligence-mcp nhs-intel-mcp`
 
 On first use the server downloads the latest `nhs_intel.db` (~17 MB, SHA-256 verified) and refreshes it weekly. No API keys.
+
+## Try it on Glama
+
+The [Glama listing](https://glama.ai/mcp/servers/Roberto-Pecora/nhs-intelligence-mcp) shows the server's tools and quality score, and lets you test it online with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
 
 ## Tools
 
