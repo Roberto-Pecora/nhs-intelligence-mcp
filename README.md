@@ -16,20 +16,20 @@ No LLM inside — deterministic data tools only. Reasoning happens in the client
 
 ## Install
 
-Requires [uv](https://docs.astral.sh/uv/). Add to your client's MCP config (Claude Code `.mcp.json`, Claude Desktop, Cursor, Windsurf, VS Code, Cline, Zed, …):
+Requires [uv](https://docs.astral.sh/uv/). Published on [PyPI](https://pypi.org/project/nhs-intelligence-mcp/) and the [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=nhs-intelligence). Add to your client's MCP config (Claude Code `.mcp.json`, Claude Desktop, Cursor, Windsurf, VS Code, Cline, Zed, …):
 
 ```json
 {
   "mcpServers": {
     "nhs-intelligence": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/Roberto-Pecora/nhs-intelligence-mcp", "nhs-intel-mcp"]
+      "args": ["nhs-intelligence-mcp"]
     }
   }
 }
 ```
 
-Claude Code one-liner: `claude mcp add nhs-intelligence -- uvx --from git+https://github.com/Roberto-Pecora/nhs-intelligence-mcp nhs-intel-mcp`
+Claude Code one-liner: `claude mcp add nhs-intelligence -- uvx nhs-intelligence-mcp`
 
 On first use the server downloads the latest `nhs_intel.db` (~17 MB, SHA-256 verified) and refreshes it weekly. No API keys.
 
